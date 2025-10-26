@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import cors from "cors";
 import multer from "multer";
 import { createChatModel, getModelInfo } from "./model.js";
 import { buildQAChain } from "./chain.js";
@@ -9,6 +10,15 @@ import path from "node:path";
 import fs from "node:fs/promises";
 
 const app = express();
+
+// CORS configuration for React app
+app.use(cors({
+  origin: ['http://localhost:8000', 'http://127.0.0.1:8000'],
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
+
 app.use(express.json({ limit: "10mb" }));
 
 // Configure multer for file uploads (store in memory)
@@ -138,7 +148,15 @@ app.post("/search/documents", upload.array('documents'), async (req, res) => {
         console.log(`[${requestId}] Processing file: ${file.originalname}`);
         
         // Save file temporarily to disk for processing
-        const tempDir = '/tmp';
+        const tempDir = process.env.TEMP_DIR || './temp';
+        
+        // Ensure temp directory exists
+        try {
+          await fs.mkdir(tempDir, { recursive: true });
+        } catch (err) {
+          // Directory might already exist
+        }
+        
         const tempFilePath = path.join(tempDir, `${requestId}_${file.originalname}`);
         await fs.writeFile(tempFilePath, file.buffer);
         
